@@ -1,5 +1,5 @@
 name: GCP Deploy - Standard pipeline v2
-
+# THis workflow requires mongoDB credentials in Secrets.
 on:      
   workflow_call:
     inputs:
