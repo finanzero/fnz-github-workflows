@@ -83,6 +83,9 @@ on:
       SFMC_CLIENT_SECRET:
         description: "Salesforce Marketing Cloud client secret, delivered to the app as the SFMC_CLIENT_SECRET environment variable"
         required: false
+      MARIADB_PASSWORD:
+        description: "Alexandria (Cloud SQL) password, delivered to the app as the MARIADB_PASSWORD environment variable"
+        required: false
 
 jobs:
   building:
@@ -278,9 +281,11 @@ jobs:
           FIREBASE_SA_JSON: ${{ secrets.FIREBASE_SA_JSON }}
           FNZ_API_SECRET: ${{ secrets.FNZ_API_SECRET }}
           SFMC_CLIENT_SECRET: ${{ secrets.SFMC_CLIENT_SECRET }}
+          MARIADB_PASSWORD: ${{ secrets.MARIADB_PASSWORD }}
         run: |
           if [ -n "$FNZ_API_SECRET" ]; then printf '%s' "$FNZ_API_SECRET" > "$RUNNER_TEMP/fnz_api_secret"; fi
           if [ -n "$SFMC_CLIENT_SECRET" ]; then printf '%s' "$SFMC_CLIENT_SECRET" > "$RUNNER_TEMP/sfmc_client_secret"; fi
+          if [ -n "$MARIADB_PASSWORD" ]; then printf '%s' "$MARIADB_PASSWORD" > "$RUNNER_TEMP/mariadb_password"; fi
           helm upgrade -i \
             ${PROJECT_NAME} chart/ \
             -n ${K8S_NAMESPACE} --create-namespace \
@@ -299,6 +304,7 @@ jobs:
             $(if [ -n "${{ secrets.TURNSTILE_SECRET_KEY }}" ]; then echo "--set-string secrets.TURNSTILE_SECRET_KEY=${{ secrets.TURNSTILE_SECRET_KEY }}"; fi) \
             $(if [ -n "$FNZ_API_SECRET" ]; then echo "--set-file secrets.FNZ_API_SECRET=$RUNNER_TEMP/fnz_api_secret"; fi) \
             $(if [ -n "$SFMC_CLIENT_SECRET" ]; then echo "--set-file secrets.SFMC_CLIENT_SECRET=$RUNNER_TEMP/sfmc_client_secret"; fi) \
+            $(if [ -n "$MARIADB_PASSWORD" ]; then echo "--set-file secrets.MARIADB_PASSWORD=$RUNNER_TEMP/mariadb_password"; fi) \
             --wait --timeout=5m0s --atomic
 
           kubectl get services -n ${K8S_NAMESPACE} -o wide
