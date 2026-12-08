@@ -61,10 +61,6 @@ on:
         required: true
       GCP_GENAI_KEY:
         required: false
-      AWS_ACCESS_KEY_ID:
-        required: false
-      AWS_SECRET_ACCESS_KEY:
-        required: false
       FNZ_REPOSITORIES_KEY:
         required: false
       JWT_PRIVATE_KEY:
@@ -82,6 +78,9 @@ on:
         required: false
       SFMC_CLIENT_SECRET:
         description: "Salesforce Marketing Cloud client secret, delivered to the app as the SFMC_CLIENT_SECRET environment variable"
+        required: false
+      MARIADB_PASSWORD:
+        description: "Alexandria (Cloud SQL) password, delivered to the app as the MARIADB_PASSWORD environment variable"
         required: false
 
 jobs:
@@ -278,9 +277,11 @@ jobs:
           FIREBASE_SA_JSON: ${{ secrets.FIREBASE_SA_JSON }}
           FNZ_API_SECRET: ${{ secrets.FNZ_API_SECRET }}
           SFMC_CLIENT_SECRET: ${{ secrets.SFMC_CLIENT_SECRET }}
+          MARIADB_PASSWORD: ${{ secrets.MARIADB_PASSWORD }}
         run: |
           if [ -n "$FNZ_API_SECRET" ]; then printf '%s' "$FNZ_API_SECRET" > "$RUNNER_TEMP/fnz_api_secret"; fi
           if [ -n "$SFMC_CLIENT_SECRET" ]; then printf '%s' "$SFMC_CLIENT_SECRET" > "$RUNNER_TEMP/sfmc_client_secret"; fi
+          if [ -n "$MARIADB_PASSWORD" ]; then printf '%s' "$MARIADB_PASSWORD" > "$RUNNER_TEMP/mariadb_password"; fi
           helm upgrade -i \
             ${PROJECT_NAME} chart/ \
             -n ${K8S_NAMESPACE} --create-namespace \
@@ -289,8 +290,6 @@ jobs:
             --set serviceAccountName=${K8S_SERVICE_ACCOUNT} \
             --set serviceAccountEmail=${GKE_SERVICE_ACCOUNT} \
             $(if [ "${{ inputs.set_values }}" ]; then echo "--set ${{ inputs.set_values }}"; fi) \
-            --set AWS_ACCESS_KEY_ID=${{secrets.AWS_ACCESS_KEY_ID}} \
-            --set AWS_SECRET_ACCESS_KEY=${{secrets.AWS_SECRET_ACCESS_KEY}} \
             --set GCP_GENAI_KEY=${{secrets.GCP_GENAI_KEY}} \
             $(if [ -n "${{ secrets.JWT_PRIVATE_KEY }}" ]; then echo "--set-string secrets.JWT_PRIVATE_KEY=${{ secrets.JWT_PRIVATE_KEY }}"; fi) \
             $(if [ -n "${{ secrets.JWT_PUBLIC_KEY }}" ]; then echo "--set-string secrets.JWT_PUBLIC_KEY=${{ secrets.JWT_PUBLIC_KEY }}"; fi) \
@@ -299,6 +298,7 @@ jobs:
             $(if [ -n "${{ secrets.TURNSTILE_SECRET_KEY }}" ]; then echo "--set-string secrets.TURNSTILE_SECRET_KEY=${{ secrets.TURNSTILE_SECRET_KEY }}"; fi) \
             $(if [ -n "$FNZ_API_SECRET" ]; then echo "--set-file secrets.FNZ_API_SECRET=$RUNNER_TEMP/fnz_api_secret"; fi) \
             $(if [ -n "$SFMC_CLIENT_SECRET" ]; then echo "--set-file secrets.SFMC_CLIENT_SECRET=$RUNNER_TEMP/sfmc_client_secret"; fi) \
+            $(if [ -n "$MARIADB_PASSWORD" ]; then echo "--set-file secrets.MARIADB_PASSWORD=$RUNNER_TEMP/mariadb_password"; fi) \
             --wait --timeout=5m0s --atomic
 
           kubectl get services -n ${K8S_NAMESPACE} -o wide
