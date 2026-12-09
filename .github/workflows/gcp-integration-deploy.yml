@@ -49,6 +49,9 @@ on:
         required: true
       INTEGRATION_CORE_KEY:
         required: true
+      FNZ_API_SECRET:
+        description: "Finanzero API secret, delivered to the agent as the FNZ_API_SECRET environment variable"
+        required: false
 
 jobs:
   building:
@@ -190,7 +193,10 @@ jobs:
 
       - name: Deploy the Docker image to the Kubernetes cluster
         id: k8s-deploy
+        env:
+          FNZ_API_SECRET: ${{ secrets.FNZ_API_SECRET }}
         run: |
+          if [ -n "$FNZ_API_SECRET" ]; then printf '%s' "$FNZ_API_SECRET" > "$RUNNER_TEMP/fnz_api_secret"; fi
           helm upgrade -i \
             ${PROJECT_NAME} chart/ \
             -n ${K8S_NAMESPACE} --create-namespace \
@@ -199,6 +205,7 @@ jobs:
             --set serviceAccountName=${K8S_SERVICE_ACCOUNT} \
             --set serviceAccountEmail=${GKE_SERVICE_ACCOUNT} \
             $(if [ "${{ inputs.set_values }}" ]; then echo "--set ${{ inputs.set_values }}"; fi) \
+            $(if [ -n "$FNZ_API_SECRET" ]; then echo "--set-file secrets.FNZ_API_SECRET=$RUNNER_TEMP/fnz_api_secret"; fi) \
             --wait --timeout=1h0m0s
 
           kubectl get services -n ${K8S_NAMESPACE} -o wide
