@@ -206,7 +206,7 @@ jobs:
             --set serviceAccountEmail=${GKE_SERVICE_ACCOUNT} \
             $(if [ "${{ inputs.set_values }}" ]; then echo "--set ${{ inputs.set_values }}"; fi) \
             $(if [ -n "$FNZ_API_SECRET" ]; then echo "--set-file secrets.FNZ_API_SECRET=$RUNNER_TEMP/fnz_api_secret"; fi) \
-            --wait --timeout=1h0m0s
+            --wait --timeout=5m0s --atomic
 
           kubectl get services -n ${K8S_NAMESPACE} -o wide
 
